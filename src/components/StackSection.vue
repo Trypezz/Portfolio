@@ -52,14 +52,8 @@ const fetchRows = [
           <div class="fetch-body">
             <div class="fetch-brand">
               <svg class="fetch-mark" viewBox="0 0 80 80" aria-hidden="true">
-                <path
-                  d="M14 65 40 13l26 52M26 50h28"
-                  fill="none"
-                  stroke="url(#fetch-grad)"
-                  stroke-width="4.5"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
+                <path d="M14 65 40 13l26 52M26 50h28" fill="none" stroke="url(#fetch-grad)" stroke-width="4.5"
+                  stroke-linecap="round" stroke-linejoin="round" />
                 <circle cx="40" cy="13" r="3.2" fill="#88c0d0" />
                 <defs>
                   <linearGradient id="fetch-grad" x1="10" y1="70" x2="70" y2="10">
@@ -98,37 +92,23 @@ const fetchRows = [
           <div class="shift-ghost" aria-hidden="true">{{ current.id === 'day' ? 'DAY' : 'NIGHT' }}</div>
 
           <div class="shift-tabs" role="tablist" aria-label="Day job and night shift stack">
-            <button
-              v-for="(shift, index) in shifts"
-              :id="`shift-tab-${shift.id}`"
-              :key="shift.id"
-              type="button"
-              role="tab"
-              class="shift-tab"
-              :class="{ active: active === shift.id }"
-              :aria-selected="active === shift.id"
-              :aria-controls="`shift-panel-${shift.id}`"
-              @click="active = shift.id"
-            >
+            <button v-for="(shift, index) in shifts" :id="`shift-tab-${shift.id}`" :key="shift.id" type="button"
+              role="tab" class="shift-tab" :class="{ active: active === shift.id }" :aria-selected="active === shift.id"
+              :aria-controls="`shift-panel-${shift.id}`" @click="active = shift.id">
               <span class="tab-icon">
                 <AppIcon :name="shift.id === 'day' ? 'sun' : 'moon'" :size="15" />
               </span>
               <span class="tab-text">
                 <span class="tab-label">{{ shift.label }}</span>
-                <span class="tab-kicker">{{ shift.id === 'day' ? 'pays the bills' : 'pays in dopamine' }}</span>
+                <span class="tab-kicker">{{ shift.id === 'day' ? 'pays the bills' : 'pays in happiness' }}</span>
               </span>
               <span class="tab-index">0{{ index + 1 }}</span>
             </button>
           </div>
 
           <div class="shift-content">
-            <div
-              :id="`shift-panel-${current.id}`"
-              :key="current.id"
-              class="shift-body"
-              role="tabpanel"
-              :aria-labelledby="`shift-tab-${current.id}`"
-            >
+            <div :id="`shift-panel-${current.id}`" :key="current.id" class="shift-body" role="tabpanel"
+              :aria-labelledby="`shift-tab-${current.id}`">
               <div class="shift-head">
                 <div>
                   <span class="shift-kicker">{{ current.kicker }}</span>
@@ -140,12 +120,8 @@ const fetchRows = [
               <p class="shift-blurb">{{ current.blurb }}</p>
 
               <div class="shift-items">
-                <div
-                  v-for="(item, index) in current.items"
-                  :key="item.name"
-                  class="shift-item"
-                  :style="{ '--i': index }"
-                >
+                <div v-for="(item, index) in current.items" :key="item.name" class="shift-item"
+                  :style="{ '--i': index }">
                   <span class="shift-icon">
                     <AppIcon :name="item.icon" :size="17" />
                   </span>
@@ -438,6 +414,7 @@ const fetchRows = [
     opacity: 0;
     transform: translateY(10px);
   }
+
   to {
     opacity: 1;
     transform: none;
@@ -512,6 +489,7 @@ const fetchRows = [
     opacity: 0;
     transform: translateY(7px);
   }
+
   to {
     opacity: 1;
     transform: none;

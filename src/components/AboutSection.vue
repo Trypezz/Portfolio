@@ -32,16 +32,12 @@ const { time } = useBerlinTime()
               By night I am in Ghidra patching a 25-year-old RTS, or pushing opcodes
               through a partial Game Boy CPU.
             </p>
-            <p class="about-coda serif">One pays in money. The other pays in dopamine.</p>
+            <p class="about-coda serif">One pays in money. The other pays in happiness.</p>
           </div>
 
           <div class="principles">
-            <article
-              v-for="(principle, index) in profile.principles"
-              :key="principle.index"
-              v-reveal="{ delay: index * 70 }"
-              class="principle"
-            >
+            <article v-for="(principle, index) in profile.principles" :key="principle.index"
+              v-reveal="{ delay: index * 70 }" class="principle">
               <span class="principle-index">{{ principle.index }}</span>
               <h3>{{ principle.title }}</h3>
               <p>{{ principle.body }}</p>
@@ -380,7 +376,7 @@ const { time } = useBerlinTime()
   margin: 12px 20px 0;
 }
 
-.operator-rows > div {
+.operator-rows>div {
   display: flex;
   align-items: baseline;
   justify-content: space-between;

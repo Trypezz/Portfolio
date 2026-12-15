@@ -344,7 +344,7 @@ export const shifts = [
   {
     id: 'night',
     label: 'Night shift',
-    kicker: 'After hours, pays in dopamine',
+    kicker: 'After hours, pays in happiness',
     title: 'Closer to the metal.',
     blurb:
       'C, C++, and Ghidra. Binaries, emulators, and the kind of bugs you can only find at 3 AM.',

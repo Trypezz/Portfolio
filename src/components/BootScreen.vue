@@ -6,35 +6,214 @@ import { useBerlinTime } from '../composables/useBerlinTime'
 const emit = defineEmits(['done'])
 const { time } = useBerlinTime()
 
-const bootLines = [
-  { tag: '[  OK  ]', text: 'Mounted /home/trypezz' },
-  { tag: '[  OK  ]', text: 'Started theme.service' },
-  { tag: '[  OK  ]', text: 'Loaded arch-btw.service' },
-  { tag: '[  OK  ]', text: 'Started overthinking.service' },
-  { tag: '[  OK  ]', text: 'Reached target portfolio.target' },
-]
+let seq = 0
 
+function ok(text) {
+  seq += 1
+  return { id: seq, tag: '[  OK  ]', text }
+}
+
+function warn(text) {
+  seq += 1
+  return { id: seq, tag: '[ WARN ]', kind: 'warn', text }
+}
+
+function fail(text) {
+  seq += 1
+  return { id: seq, tag: '[FAILED]', kind: 'fail', text }
+}
+
+function detectOS() {
+  const ua = navigator.userAgent || ''
+  const platform = navigator.userAgentData?.platform || navigator.platform || ''
+  const blob = `${ua} ${platform}`
+
+  if (/Android/i.test(ua)) return 'android'
+  if (/iPhone|iPad|iPod/i.test(ua)) return 'ios'
+  // iPadOS meldet sich als Mac und verrät sich über Touch.
+  if (/Mac/i.test(platform) && navigator.maxTouchPoints > 1) return 'ios'
+  if (/CrOS/i.test(ua)) return 'chromeos'
+  if (/Windows|Win32|Win64/i.test(blob)) return 'windows'
+  if (/Mac/i.test(blob)) return 'macos'
+  if (/Linux|X11/i.test(blob)) return 'linux'
+  return 'unknown'
+}
+
+function osLine() {
+  const os = detectOS()
+  if (os === 'linux') return ok('OS: Linux. arch-btw.service approves')
+  if (os === 'windows') return warn('OS: Windows. hyprland.service is judging you')
+  if (os === 'macos') return ok('OS: macOS. Unix with better marketing')
+  if (os === 'android') return ok('OS: Android. Linux, technically. allowed')
+  if (os === 'ios') return warn('OS: iOS. no sudo. sightseeing only')
+  if (os === 'chromeos') return warn('OS: ChromeOS. Linux with a hall pass')
+  return warn('OS: unclassified. elite, or on fire')
+}
+
+function detectBrowser() {
+  const ua = navigator.userAgent || ''
+  const brands = navigator.userAgentData?.brands?.map((brand) => brand.brand).join(' ') || ''
+
+  if (/Edg\//.test(ua) || /Microsoft Edge/i.test(brands)) return 'edge'
+  if (/OPR\/|Opera/.test(ua) || /Opera/i.test(brands)) return 'opera'
+  if (/Vivaldi/i.test(ua)) return 'vivaldi'
+  if (navigator.brave || /Brave/i.test(brands)) return 'brave'
+  if (/DuckDuckGo|Ddg\//i.test(ua)) return 'duckduckgo'
+  if (/SamsungBrowser/i.test(ua)) return 'samsung'
+  if (/Firefox\/|FxiOS/i.test(ua)) return 'firefox'
+  if (/Chromium/i.test(brands) && !/Google Chrome/i.test(brands)) return 'chromium'
+  if (/Chrome\/|CriOS/i.test(ua) || /Google Chrome/i.test(brands)) return 'chrome'
+  if (/Safari\//.test(ua)) return 'safari'
+  return 'unknown'
+}
+
+function browserLine() {
+  const browser = detectBrowser()
+  if (browser === 'firefox') return ok('Browser: Firefox. about:config. approved')
+  if (browser === 'chrome') return warn('Browser: Chrome. one tab, forty processes')
+  if (browser === 'edge') return warn('Browser: Edge. Chrome in a lanyard')
+  if (browser === 'safari') return warn('Browser: Safari. WebKit said no. proceeding')
+  if (browser === 'brave') return ok('Browser: Brave. shields up. come in')
+  if (browser === 'opera') return ok('Browser: Opera. still here. that counts')
+  if (browser === 'vivaldi') return ok('Browser: Vivaldi. you touched the toolbars')
+  if (browser === 'samsung') return ok('Browser: Samsung Internet. unexpected, valid')
+  if (browser === 'duckduckgo') return ok('Browser: DuckDuckGo. the trackers can wait')
+  if (browser === 'chromium') return ok('Browser: Chromium. Chrome, minus the Google')
+  return warn('Browser: unrecognized. niche, or a bot')
+}
+
+function zoneOffsetMinutes(timeZone) {
+  const now = new Date()
+  const there = new Date(now.toLocaleString('en-US', { timeZone }))
+  const utc = new Date(now.toLocaleString('en-US', { timeZone: 'UTC' }))
+  return Math.round((there.getTime() - utc.getTime()) / 60000)
+}
+
+function zoneLabel(tz) {
+  if (!tz) return 'unknown'
+  if (tz.length <= 22) return tz
+  return tz.split('/').pop().replaceAll('_', ' ')
+}
+
+function hoursFromBerlin() {
+  const local = -new Date().getTimezoneOffset()
+  const berlin = zoneOffsetMinutes('Europe/Berlin')
+  if (!Number.isFinite(local) || !Number.isFinite(berlin)) return null
+  const minutes = local - berlin
+  return Math.sign(minutes) * Math.round(Math.abs(minutes) / 60)
+}
+
+function timezoneLine() {
+  let tz = 'Local'
+  try {
+    tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Local'
+  } catch {
+    tz = 'Local'
+  }
+
+  let note = 'offset unknown. letting it slide'
+  try {
+    const delta = hoursFromBerlin()
+    if (tz === 'Europe/Berlin' || tz === 'Europe/Busingen') note = 'either German or committed'
+    else if (tz === 'UTC' || tz === 'Etc/UTC' || tz === 'Etc/GMT' || tz === 'GMT') note = 'refuses to pick a side'
+    else if (tz === 'Europe/London') note = 'one argument away from me'
+    else if (tz.startsWith('Europe/') && delta === 0) note = 'just not my city'
+    else if (tz.startsWith('Australia/') || tz === 'Pacific/Auckland') note = 'already on tomorrow'
+    else if (delta === 0) note = 'same offset as Berlin'
+    else if (delta === 1) note = '1 hour ahead of Berlin'
+    else if (delta === -1) note = '1 hour behind Berlin'
+    else if (delta > 1) note = `${delta} hours ahead of Berlin`
+    else if (delta < -1) note = `${Math.abs(delta)} hours behind Berlin`
+  } catch {
+    note = 'offset unknown. letting it slide'
+  }
+
+  return ok(`TZ ${zoneLabel(tz)}. ${note}`)
+}
+
+function clockLine() {
+  const now = new Date()
+  const stamp = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+  const hour = now.getHours()
+  const day = now.getDay()
+
+  if (hour < 5) return fail(`Local ${stamp}. sleep.service failed there too`)
+  if (hour < 8) return warn(`Local ${stamp}. up early, or never went to bed`)
+  if (hour >= 23) return warn(`Local ${stamp}. one more page. sure`)
+  if (day === 0 || day === 6) return ok(`Local ${stamp}. weekend. rabbit hole is open`)
+  if (hour >= 9 && hour <= 17) return warn(`Local ${stamp}. office hours. this never happened`)
+  return ok(`Local ${stamp}. fine hour for a rabbit hole`)
+}
+
+function bonusLine() {
+  if (navigator.webdriver) return warn('Automation detected. hello, robot')
+
+  const w = window.innerWidth || 0
+  const h = window.innerHeight || 0
+  const cores = navigator.hardwareConcurrency || 0
+  const lang = navigator.language || ''
+  const primary = lang.toLowerCase().split('-')[0]
+  const coarse = window.matchMedia?.('(pointer: coarse)').matches
+  const light = window.matchMedia?.('(prefers-color-scheme: light)').matches
+
+  if (navigator.connection?.saveData) return warn('Data saver on. personality compressed')
+  if (h > 0 && w / h >= 2.05 && w >= 1400) return ok(`Viewport ${w}x${h}. ultrawide. EE still cannot`)
+  if (w >= 2560 && h >= 1400) return ok(`Viewport ${w}x${h}. the EE patch gets this`)
+  if (w > 0 && w < 760) return ok(`Viewport ${w}px. mobile truce accepted`)
+  if (coarse && w < 1100) return warn('Touch detected. no clicky keyboard. tragic')
+  if (primary === 'de') return ok('Locale: de. moin. jokes stayed in English')
+  if (light) return warn('Color scheme: light. nord will cope')
+  if (cores >= 16) return ok(`CPU threads: ${cores}. ghidra.service is jealous`)
+  if (cores > 0 && cores <= 4) return warn(`CPU threads: ${cores}. overthinking will be patient`)
+  if (primary && primary !== 'en') return ok(`Locale: ${primary}. the boot log stayed English`)
+  if (cores) return ok(`CPU threads: ${cores}. enough for a bad idea`)
+  return ok('Guest probe inconclusive. letting you in')
+}
+
+function probe(fn) {
+  try {
+    return fn()
+  } catch {
+    return warn('Probe glitched. continuing anyway')
+  }
+}
+
+function buildBootLines() {
+  const guest =
+    typeof navigator === 'undefined'
+      ? []
+      : [bonusLine, clockLine, osLine, browserLine, timezoneLine].map(probe)
+
+  return [
+    ok('Mounted /home/trypezz'),
+    ok('Started hyprland.service'),
+    ok('Loaded arch-btw.service'),
+    ok('Started ghidra.service'),
+    ok('Started overthinking.service'),
+    ...guest,
+    warn('side-projects.service: 90% abandoned, continuing anyway'),
+    fail('Failed to start sleep.service'),
+    ok('Reached target portfolio.target'),
+  ]
+}
+
+const bootLines = buildBootLines()
 const visible = ref(0)
 const progress = ref(0)
-const ready = ref(false) // true, sobald der Ladebalken bei 100% ist
+const ready = ref(false)
 
 let raf = null
-let lineTimer = null
-let finishTimer = null
 let leaveTimer = null
 let start = 0
 let finished = false
 
-const DURATION = 2500
+const LINE_MS = 230
+const DURATION = Math.max(2500, LINE_MS * bootLines.length)
 
 function cleanup() {
   if (raf) cancelAnimationFrame(raf)
-  if (lineTimer) clearInterval(lineTimer)
-  if (finishTimer) clearTimeout(finishTimer)
   if (leaveTimer) clearTimeout(leaveTimer)
   raf = null
-  lineTimer = null
-  finishTimer = null
   leaveTimer = null
 }
 
@@ -52,9 +231,7 @@ function finish() {
 function fastForward() {
   if (finished || ready.value) return
   if (raf) cancelAnimationFrame(raf)
-  if (lineTimer) clearInterval(lineTimer)
   raf = null
-  lineTimer = null
   progress.value = 100
   visible.value = bootLines.length
   ready.value = true
@@ -96,11 +273,13 @@ function tick(now) {
   const eased = 1 - Math.pow(1 - t, 3)
 
   progress.value = Math.floor(eased * 100)
+  visible.value = Math.min(bootLines.length, Math.floor(elapsed / LINE_MS) + 1)
 
   if (t < 1) {
     raf = requestAnimationFrame(tick)
   } else {
     progress.value = 100
+    visible.value = bootLines.length
     ready.value = true // wartet jetzt auf Enter
   }
 }
@@ -111,11 +290,6 @@ onMounted(() => {
 
   start = performance.now()
   raf = requestAnimationFrame(tick)
-
-  lineTimer = setInterval(() => {
-    if (visible.value < bootLines.length) visible.value += 1
-    else clearInterval(lineTimer)
-  }, 320)
 })
 
 onBeforeUnmount(() => {
@@ -131,7 +305,7 @@ onBeforeUnmount(() => {
     <div class="boot-scan"></div>
 
     <header class="boot-top">
-      <span>TrypezzOS 6.12.4-arch1 <span class="hide-sm">(tty1)</span></span>
+      <span>Trypezz Portfolio @ Linux 7.3.8-1-cachyos-bore <span class="hide-sm">(tty1)</span></span>
       <span class="boot-top-right">
         <span class="led"></span>
         {{ time }}
@@ -162,12 +336,12 @@ onBeforeUnmount(() => {
       <div class="boot-log" aria-hidden="true">
         <div
           v-for="(line, index) in bootLines"
-          :key="line.text"
+          :key="line.id"
           class="boot-line"
-          :class="{ on: index < visible }"
+          :class="[line.kind, { on: index < visible }]"
         >
           <span class="tag">{{ line.tag }}</span>
-          <span>{{ line.text }}</span>
+          <span class="msg">{{ line.text }}</span>
         </div>
       </div>
 
@@ -204,7 +378,7 @@ onBeforeUnmount(() => {
   inset: 0;
   z-index: 300;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   overflow: hidden;
   background:
     radial-gradient(ellipse 60% 50% at 50% 38%, rgba(136, 192, 208, 0.075), transparent 70%),
@@ -279,14 +453,16 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 15px 20px;
+  min-height: 0;
+  padding: 8px 20px;
+  overflow: hidden;
   text-align: center;
 }
 
 .boot-mark {
-  width: clamp(44px, 5.6vw, 64px);
+  width: clamp(32px, 4.2vh, 52px);
   height: auto;
-  margin-bottom: clamp(14px, 2vw, 22px);
+  margin-bottom: clamp(8px, 1.2vh, 16px);
   filter: drop-shadow(0 0 26px rgba(136, 192, 208, 0.22));
 }
 
@@ -314,7 +490,7 @@ onBeforeUnmount(() => {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  font-size: clamp(3.2rem, 11vw, 9rem);
+  font-size: clamp(2rem, min(9vw, 9vh), 6.5rem);
   font-weight: 600;
   line-height: 0.86;
   letter-spacing: -0.065em;
@@ -349,7 +525,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: clamp(14px, 2vw, 22px);
+  margin-top: clamp(8px, 1.4vh, 16px);
   font-family: var(--font-mono);
   font-size: clamp(9px, 1vw, 10.5px);
   letter-spacing: 0.14em;
@@ -382,26 +558,26 @@ onBeforeUnmount(() => {
 }
 
 .boot-log {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-height: 88px;
-  margin-bottom: clamp(18px, 3vw, 28px);
+  margin-bottom: clamp(12px, 1.6vh, 20px);
   font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1.7;
-  letter-spacing: 0.02em;
+  font-size: clamp(12.5px, 1.7vh, 15px);
+  line-height: 1.45;
+  letter-spacing: 0.01em;
   color: #6f7d90;
 }
 
 .boot-line {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   opacity: 0;
   transform: translateY(4px);
   transition:
     opacity 0.3s ease,
     transform 0.3s var(--ease-out);
+}
+
+.boot-line + .boot-line {
+  margin-top: 4px;
 }
 
 .boot-line.on {
@@ -410,7 +586,24 @@ onBeforeUnmount(() => {
 }
 
 .boot-line .tag {
+  flex: none;
   color: #a3be8c;
+}
+
+.boot-line.warn {
+  color: #ebcb8b;
+}
+
+.boot-line.warn .tag {
+  color: #ebcb8b;
+}
+
+.boot-line.fail {
+  color: #bf616a;
+}
+
+.boot-line.fail .tag {
+  color: #bf616a;
 }
 
 .boot-progress {
@@ -531,14 +724,15 @@ onBeforeUnmount(() => {
   color: #d8dee9;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .boot-line {
+    transition: none;
+  }
+}
+
 @media (max-width: 620px) {
   .boot-log {
-    min-height: 78px;
-    font-size: 10px;
-  }
-
-  .boot-line:nth-child(n + 5) {
-    display: none;
+    font-size: 12.5px;
   }
 
   .progress-label {
@@ -565,6 +759,45 @@ onBeforeUnmount(() => {
   .boot-sub span:last-child,
   .boot-sub .sep {
     display: none;
+  }
+}
+
+@media (max-height: 760px) {
+  .boot-top {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .boot-mark {
+    display: none;
+  }
+
+  .boot-bottom {
+    padding-bottom: 12px;
+  }
+
+  .boot-log {
+    margin-bottom: 10px;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+  .boot-line + .boot-line {
+    margin-top: 2px;
+  }
+
+  .boot-hint {
+    margin-top: 10px;
+  }
+}
+
+@media (max-height: 560px) {
+  .boot {
+    overflow: auto;
+  }
+
+  .boot-log {
+    font-size: 12px;
   }
 }
 </style>

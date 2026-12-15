@@ -39,7 +39,7 @@ const knownCommands = [
   'uname',
   'date',
   'pwd',
-  'hardware'
+  'hardware',
   'cd',
   'echo',
   'github',

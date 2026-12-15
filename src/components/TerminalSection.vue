@@ -303,7 +303,7 @@ function runCommand(raw) {
       handleCat(rest)
       break
     case 'uname':
-      add('Linux Linux 7.3.8-1-cachyos-bore #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux', 'dim')
+      add('Linux 7.3.8-1-cachyos-bore #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux', 'dim')
       add('btw.', 'accent')
       break
     case 'date':

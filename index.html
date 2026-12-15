@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Trypezz | Wannabe programmer</title>
+    <meta
+      name="description"
+      content="Trypezz takes things apart. Reverse engineering old games, building a Game Boy emulator, and making systems feel right. Arch Linux btw."
+    />
+    <meta name="author" content="Trypezz" />
+    <meta name="theme-color" content="#171b22" />
+    <meta name="color-scheme" content="dark light" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Trypezz | Wannabe programmer" />
+    <meta
+      property="og:description"
+      content="I take things apart. Reverse engineering, emulation, game dev, and questionable sleep schedules."
+    />
+    <meta property="og:url" content="https://github.com/Trypezz" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/avatar.png" />
+
+    <style>
+      html {
+        background: #171b22;
+      }
+      html[data-theme='light'] {
+        background: #eceff4;
+      }
+      body {
+        margin: 0;
+      }
+    </style>
+
+    <script>
+      ;(() => {
+        try {
+          const stored = localStorage.getItem('trypezz:theme')
+          const theme = stored === 'light' || stored === 'dark' ? stored : 'dark'
+          document.documentElement.dataset.theme = theme
+          document.documentElement.style.colorScheme = theme
+          document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#171b22' : '#ECEFF4')
+        } catch {
+          document.documentElement.dataset.theme = 'dark'
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

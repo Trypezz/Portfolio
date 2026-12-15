@@ -1,7 +1,11 @@
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 
 const STORAGE_KEY = 'trypezz:theme'
 const theme = ref('dark')
+export const flashbang = ref(0)
+
+let flashTimer = null
+let flashPoint = null
 
 function paint(next) {
   theme.value = next
@@ -27,11 +31,48 @@ export function initTheme() {
 }
 
 export function useTheme() {
-  return { theme, toggleTheme }
+  return { theme, toggleTheme, flashbang, cancelFlashbang }
+}
+
+export function cancelFlashbang() {
+  if (flashTimer) window.clearInterval(flashTimer)
+  flashTimer = null
+  flashPoint = null
+  flashbang.value = 0
+}
+
+function armFlashbang(event) {
+  flashPoint = {
+    clientX: event?.clientX ?? window.innerWidth - 48,
+    clientY: event?.clientY ?? 48,
+  }
+  flashbang.value = 5
+  flashTimer = window.setInterval(() => {
+    if (flashbang.value <= 1) {
+      const point = flashPoint
+      if (flashTimer) window.clearInterval(flashTimer)
+      flashTimer = null
+      flashPoint = null
+      flashbang.value = 0
+      nextTick(() => commitTheme('light', point))
+      return
+    }
+    flashbang.value -= 1
+  }, 1000)
 }
 
 export function toggleTheme(event) {
   const next = theme.value === 'dark' ? 'light' : 'dark'
+  if (next === 'dark') {
+    cancelFlashbang()
+    commitTheme('dark', event)
+    return
+  }
+  if (flashbang.value > 0) return
+  armFlashbang(event)
+}
+
+function commitTheme(next, event) {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   if (!document.startViewTransition || reduced) {
@@ -64,5 +105,5 @@ export function toggleTheme(event) {
         },
       )
     })
-    .catch(() => {})
+    .catch(() => { })
 }

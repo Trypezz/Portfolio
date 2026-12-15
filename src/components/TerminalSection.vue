@@ -512,7 +512,8 @@ function runCommand(raw) {
     case 'theme': {
       const next = theme.value === 'dark' ? 'light' : 'dark'
       toggleTheme()
-      add(`theme -> ${next}. commitment issues resolved.`, 'accent')
+      if (next === 'light') add('theme -> light. flashbang armed. look away.', 'warn')
+      else add(`theme -> ${next}. commitment issues resolved.`, 'accent')
       break
     }
     case 'clear':

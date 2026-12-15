@@ -39,6 +39,7 @@ const knownCommands = [
   'uname',
   'date',
   'pwd',
+  'hardware'
   'cd',
   'echo',
   'github',
@@ -107,6 +108,7 @@ function printHelp() {
     ['projects', 'list the public repos'],
     ['open <name>', 'open a repo in a new tab'],
     ['neofetch', 'system facts'],
+    ['hardware', 'get my hardware info'],
     ['theme', 'toggle dark / light'],
     ['clear', 'wipe the screen'],
     ['sudo', 'try it'],
@@ -199,11 +201,11 @@ function handleOpen(args) {
     Number.isInteger(numeric) && numeric >= 1 && numeric <= projects.length
       ? projects[numeric - 1]
       : projects.find(
-          (p) =>
-            p.id === target ||
-            p.repoName.toLowerCase() === target ||
-            p.title.toLowerCase().includes(target),
-        )
+        (p) =>
+          p.id === target ||
+          p.repoName.toLowerCase() === target ||
+          p.title.toLowerCase().includes(target),
+      )
 
   if (!project) {
     add(`open: no project called '${args}'. try 'projects'.`, 'warn')
@@ -301,7 +303,7 @@ function runCommand(raw) {
       handleCat(rest)
       break
     case 'uname':
-      add('Linux arch 6.12.4-arch1 #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux', 'dim')
+      add('Linux Linux 7.3.8-1-cachyos-bore #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux', 'dim')
       add('btw.', 'accent')
       break
     case 'date':
@@ -316,6 +318,15 @@ function runCommand(raw) {
       break
     case 'pwd':
       add('/home/trypezz', 'dim')
+      break
+    case 'hardware':
+      add('Display:       2 Monitors a 2560x1440 @ 180hz')
+      add('Mainboard:     ASRock x570 Pro4')
+      add('CPU:           AMD Ryzen 5 3600 (12) @ 4.21 GHz')
+      add('GPU:           NVIDIA GeForce RTX 2070 SUPER [Discrete]')
+      add('G-Driver:      nvidia (open source) 620.85.02')
+      add('RAM:           32 GB DDR4 @ 3600 MHz')
+      add('Storage:       3.5 TB across 4 Disks')
       break
     case 'cd':
       add('You are already home.', 'dim')
@@ -351,7 +362,7 @@ function runCommand(raw) {
       add('Permission denied. And emotionally, too.', 'danger')
       break
     case 'coffee':
-      add("HTTP 418: I'm a teapot. Coffee lives at the day job.", 'warn')
+      add("HTTP 418: I'm a teapot. Coffee is not in my system.", 'warn')
       break
     case 'arch':
       add('btw.', 'accent')
@@ -481,12 +492,8 @@ onMounted(() => {
             </div>
 
             <div ref="bodyEl" class="term-body" role="log" aria-live="polite" data-lenis-prevent>
-              <div
-                v-for="line in lines"
-                :key="line.id"
-                class="term-line"
-                :class="[`kind-${line.kind}`, `tone-${line.tone}`]"
-              >
+              <div v-for="line in lines" :key="line.id" class="term-line"
+                :class="[`kind-${line.kind}`, `tone-${line.tone}`]">
                 <template v-if="line.kind === 'cmd'">
                   <span class="term-prompt-user">visitor@trypezz</span>
                   <span class="term-prompt-path">:~$</span>
@@ -505,18 +512,9 @@ onMounted(() => {
               <label class="sr-only" for="terminal-input">Terminal command</label>
               <span class="term-prompt-user">visitor@trypezz</span>
               <span class="term-prompt-path">:~$</span>
-              <input
-                id="terminal-input"
-                ref="inputEl"
-                v-model="input"
-                class="term-input"
-                type="text"
-                placeholder="type a command..."
-                autocomplete="off"
-                autocapitalize="off"
-                spellcheck="false"
-                @keydown="onKeydown"
-              />
+              <input id="terminal-input" ref="inputEl" v-model="input" class="term-input" type="text"
+                placeholder="type a command..." autocomplete="off" autocapitalize="off" spellcheck="false"
+                @keydown="onKeydown" />
               <span class="term-caret" aria-hidden="true"></span>
             </form>
 
@@ -531,13 +529,8 @@ onMounted(() => {
           </div>
 
           <div class="term-mobile-quick">
-            <button
-              v-for="item in quickCommands.slice(0, 4)"
-              :key="item.command"
-              type="button"
-              class="chip term-chip"
-              @click="runQuick(item.command)"
-            >
+            <button v-for="item in quickCommands.slice(0, 4)" :key="item.command" type="button" class="chip term-chip"
+              @click="runQuick(item.command)">
               {{ item.command }}
             </button>
           </div>
@@ -549,13 +542,8 @@ onMounted(() => {
               <span class="side-kicker">cheat sheet</span>
               <span class="side-count">{{ quickCommands.length }}</span>
             </div>
-            <button
-              v-for="item in quickCommands"
-              :key="item.command"
-              type="button"
-              class="side-cmd"
-              @click="runQuick(item.command)"
-            >
+            <button v-for="item in quickCommands" :key="item.command" type="button" class="side-cmd"
+              @click="runQuick(item.command)">
               <span class="side-cmd-name">{{ item.command }}</span>
               <span class="side-cmd-desc">{{ item.desc }}</span>
               <AppIcon name="arrow-right" :size="12" class="side-arrow" />
@@ -563,7 +551,9 @@ onMounted(() => {
           </div>
 
           <div class="side-note">
-            <div class="side-note-icon"><AppIcon name="terminal" :size="17" /></div>
+            <div class="side-note-icon">
+              <AppIcon name="terminal" :size="17" />
+            </div>
             <p>Fake shell. Real links. No root access.</p>
             <span class="side-note-hint">psst: try <code>sudo</code></span>
           </div>
@@ -653,6 +643,7 @@ onMounted(() => {
     opacity: 0;
     transform: translateY(2px);
   }
+
   to {
     opacity: 1;
     transform: none;

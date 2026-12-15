@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import BackgroundFX from './components/BackgroundFX.vue'
 import BootScreen from './components/BootScreen.vue'
+import Flashbang from './components/Flashbang.vue'
 import StatusBar from './components/StatusBar.vue'
 import CommandPalette from './components/CommandPalette.vue'
 import HeroSection from './components/HeroSection.vue'
@@ -324,6 +325,7 @@ onBeforeUnmount(() => {
   <AppFooter @open-palette="openPalette" />
 
   <CommandPalette v-if="paletteOpen" :actions="paletteActions" @close="paletteOpen = false" />
+  <Flashbang />
 
   <ProjectModal
     v-if="selectedProject"

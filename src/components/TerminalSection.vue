@@ -1,7 +1,8 @@
 <script setup>
-import { nextTick, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { profile, projects } from '../data/content'
 import { stars } from '../lib/stars'
+import { lockScroll, scrollToId, unlockScroll } from '../lib/scroll'
 import { useTheme } from '../lib/theme'
 import AppIcon from './AppIcon.vue'
 
@@ -9,12 +10,18 @@ const { theme, toggleTheme } = useTheme()
 
 const inputEl = ref(null)
 const bodyEl = ref(null)
+const termWinEl = ref(null)
 const input = ref('')
 const lines = ref([])
 const history = ref([])
+const inVim = ref(false)
+const vimBin = ref('vim')
+const vimHole = ref(null)
 let lineId = 0
 let histPos = -1
 let draft = ''
+let vimJoke = 0
+let vimTrapOn = false
 
 const quickCommands = [
   { command: 'help', desc: 'the lay of the land' },
@@ -174,7 +181,205 @@ function handleSudo(args) {
     add('sandwich acquired. sudo is powerful.', 'dim')
     return
   }
+  if (/^(vim|vi|nvim)(?:\s|$)/.test(args)) {
+    add('sudo will not save you from this.', 'warn')
+    enterVim(args.split(/\s+/)[0])
+    return
+  }
+  if (/^pacman(?:\s|$)/.test(args)) {
+    handlePacman(args.slice('pacman'.length).trim())
+    return
+  }
   add(`sudo: ${args}: command not found. Also, no.`, 'warn')
+}
+
+const vimStuck = [
+  'you are in vim. the exit is a colon and a letter.',
+  'not that. colon, then q.',
+  'still here. vim does not negotiate.',
+  'ctrl+c leaves lesser programs.',
+  'reload works. so does the command everyone googles.',
+  'the mouse will not save you. neither did that.',
+]
+
+function nextVimJoke() {
+  const line = vimStuck[vimJoke % vimStuck.length]
+  vimJoke += 1
+  return line
+}
+
+function isVimQuit(value) {
+  return /^:q!?$/.test(value)
+}
+
+function nearQuit(value) {
+  if (/^:Q!?$/.test(value)) return 'lowercase. vim is petty.'
+  if (/^:wq!?$/.test(value) || /^:x!?$/.test(value) || value === 'ZZ') {
+    return 'nothing to write. leaving is a different letter.'
+  }
+  if (value === 'ZQ') return 'close. still not it.'
+  if (/^q!?$/.test(value)) return 'the colon is load-bearing.'
+  if (/^:\s+q!?$/.test(value)) return 'no space. vim is not prose.'
+  if (value === ':quit' || value === ':exit' || /^:qa!?$/.test(value)) {
+    return 'one file. one door. it is not that one.'
+  }
+  return ''
+}
+
+function insideTerm(target) {
+  return Boolean(termWinEl.value && target && termWinEl.value.contains(target))
+}
+
+function onVimKey(event) {
+  if (!inVim.value) return
+  if (event.key === 'F5' || event.key === 'F12') return
+  const key = event.key.toLowerCase()
+  if ((event.ctrlKey || event.metaKey) && event.shiftKey && ['i', 'j', 'c'].includes(key)) return
+  if ((event.ctrlKey || event.metaKey) && key === 'r') return
+  if ((event.ctrlKey || event.metaKey) && key === 'w') return
+
+  if ((event.ctrlKey || event.metaKey) && key === 'k') {
+    event.preventDefault()
+    event.stopPropagation()
+    add('the command menu is outside. you are not.', 'warn')
+    scrollBottom()
+    return
+  }
+
+  if (event.target !== inputEl.value) {
+    event.preventDefault()
+    event.stopPropagation()
+    inputEl.value?.focus()
+  }
+}
+
+function onVimPointer(event) {
+  if (!inVim.value) return
+  if (insideTerm(event.target)) return
+  event.preventDefault()
+  event.stopPropagation()
+  inputEl.value?.focus()
+}
+
+function onVimWheel(event) {
+  if (!inVim.value) return
+  if (bodyEl.value?.contains(event.target)) return
+  event.preventDefault()
+  event.stopPropagation()
+}
+
+function onVimFocus(event) {
+  if (!inVim.value) return
+  if (event.target === inputEl.value) return
+  if (insideTerm(event.target)) return
+  inputEl.value?.focus()
+}
+
+function updateVimHole() {
+  const el = termWinEl.value
+  if (!el) return
+  const rect = el.getBoundingClientRect()
+  const pad = 8
+  const top = Math.max(0, rect.top - pad)
+  const left = Math.max(0, rect.left - pad)
+  const right = Math.max(0, window.innerWidth - rect.right - pad)
+  const bottom = Math.max(0, window.innerHeight - rect.bottom - pad)
+  vimHole.value = {
+    top,
+    left,
+    right,
+    bottom,
+    width: Math.max(0, window.innerWidth - left - right),
+    height: Math.max(0, window.innerHeight - top - bottom),
+  }
+}
+
+function bindVimTrap() {
+  if (vimTrapOn) return
+  vimTrapOn = true
+  window.addEventListener('keydown', onVimKey, true)
+  window.addEventListener('pointerdown', onVimPointer, true)
+  window.addEventListener('click', onVimPointer, true)
+  window.addEventListener('auxclick', onVimPointer, true)
+  window.addEventListener('contextmenu', onVimPointer, true)
+  window.addEventListener('resize', updateVimHole)
+  window.addEventListener('wheel', onVimWheel, { capture: true, passive: false })
+  window.addEventListener('touchmove', onVimWheel, { capture: true, passive: false })
+  document.addEventListener('focusin', onVimFocus, true)
+}
+
+function unbindVimTrap() {
+  if (!vimTrapOn) return
+  vimTrapOn = false
+  vimHole.value = null
+  window.removeEventListener('keydown', onVimKey, true)
+  window.removeEventListener('pointerdown', onVimPointer, true)
+  window.removeEventListener('click', onVimPointer, true)
+  window.removeEventListener('auxclick', onVimPointer, true)
+  window.removeEventListener('contextmenu', onVimPointer, true)
+  window.removeEventListener('resize', updateVimHole)
+  window.removeEventListener('wheel', onVimWheel, { capture: true })
+  window.removeEventListener('touchmove', onVimWheel, { capture: true })
+  document.removeEventListener('focusin', onVimFocus, true)
+}
+
+function enterVim(bin) {
+  if (inVim.value) return
+  vimBin.value = bin
+  vimJoke = 0
+  inVim.value = true
+  scrollToId('terminal', { immediate: true, duration: 0, force: true })
+  lockScroll()
+  bindVimTrap()
+  add('~', 'faint')
+  add('~', 'faint')
+  add(`${bin}  nowhere.txt`, 'accent')
+  add('"nowhere.txt" [New]', 'dim')
+  blank()
+  add('you opened vim. that was the mistake.', 'warn')
+  nextTick(() => {
+    updateVimHole()
+    requestAnimationFrame(updateVimHole)
+    inputEl.value?.focus()
+  })
+}
+
+function exitVim() {
+  if (!inVim.value) return
+  inVim.value = false
+  unbindVimTrap()
+  unlockScroll()
+}
+
+function handleVimLine(value) {
+  if (!value) {
+    add('~', 'faint')
+    scrollBottom()
+    inputEl.value?.focus()
+    return
+  }
+
+  add(value, 'cmd-text', 'vimcmd')
+  input.value = ''
+  histPos = -1
+
+  if (isVimQuit(value)) {
+    add('you found the door.', 'accent')
+    add(
+      value.endsWith('!')
+        ? 'the bang was unnecessary. there was nothing to discard.'
+        : 'nothing was saved. there was nothing to save.',
+      'dim',
+    )
+    exitVim()
+    scrollBottom()
+    return
+  }
+
+  const near = nearQuit(value)
+  add(near || nextVimJoke(), near ? 'warn' : 'dim')
+  scrollBottom()
+  inputEl.value?.focus()
 }
 
 function handleOpen(args) {
@@ -243,14 +448,34 @@ function handleCat(args) {
 }
 
 function clearTerminal() {
+  if (inVim.value) {
+    add('clear is a shell command. you left the shell.', 'warn')
+    scrollBottom()
+    inputEl.value?.focus()
+    return
+  }
   lines.value = []
   add('screen cleared. still here though.', 'faint')
   blank()
   add("type 'help' whenever.", 'muted')
 }
 
+function handlePacman(args) {
+  if (/(^|\s)-Syy?u(\s|$)/.test(args)) {
+    add(':: Synchronizing package databases...', 'dim')
+    add('nothing to do. the rice is already perfect.', 'accent')
+    add('lying.', 'faint')
+    return
+  }
+  add('pacman: the rice is fine. -Syu will not change that.', 'warn')
+}
+
 function runCommand(raw) {
   const value = raw.trim()
+  if (inVim.value) {
+    handleVimLine(value)
+    return
+  }
   if (!value) return
 
   add(value, 'cmd-text', 'cmd')
@@ -287,7 +512,8 @@ function runCommand(raw) {
     case 'theme': {
       const next = theme.value === 'dark' ? 'light' : 'dark'
       toggleTheme()
-      add(`theme -> ${next}. commitment issues resolved.`, 'accent')
+      if (next === 'light') add('theme -> light. flashbang armed. look away.', 'warn')
+      else add(`theme -> ${next}. commitment issues resolved.`, 'accent')
       break
     }
     case 'clear':
@@ -370,6 +596,27 @@ function runCommand(raw) {
     case '42':
       add('The answer. Still no idea what the question was.', 'accent')
       break
+    case 'vim':
+    case 'vi':
+    case 'nvim':
+      enterVim(command)
+      break
+    case 'pacman':
+      handlePacman(rest)
+      break
+    case 'make':
+      add("make: *** No rule to make target 'motivation'. Stop.", 'danger')
+      break
+    case 'sleep':
+      add('Failed to start sleep.service.', 'danger')
+      add('it failed here too.', 'faint')
+      break
+    case 'ghidra':
+      add('ghidra  nowhere.txt', 'accent')
+      add('00000000  54 52 59 50 45 5a 5a   TRYPEZZ', 'dim')
+      add('00000008  e8 00 00 00 00         call    nowhere', 'dim')
+      add('unimplemented. the loop stops here.', 'warn')
+      break
     default:
       add(`command not found: ${command}. try 'help'.`, 'danger')
   }
@@ -382,6 +629,10 @@ function submit() {
 }
 
 function runQuick(command) {
+  if (inVim.value) {
+    handleVimLine(command)
+    return
+  }
   runCommand(command)
   nextTick(() => inputEl.value?.focus())
 }
@@ -413,6 +664,36 @@ function complete() {
 }
 
 function onKeydown(event) {
+  if (inVim.value) {
+    if (event.key === 'Tab' || event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      event.preventDefault()
+      return
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      event.stopPropagation()
+      add('escape is not the escape.', 'warn')
+      scrollBottom()
+      return
+    }
+    if (event.key.toLowerCase() === 'l' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault()
+      event.stopPropagation()
+      add('the screen stays. so do you.', 'warn')
+      scrollBottom()
+      return
+    }
+    if (event.key.toLowerCase() === 'c' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault()
+      event.stopPropagation()
+      add('^C', 'faint', 'vimcmd')
+      add('vim saw that. vim did not care.', 'warn')
+      input.value = ''
+      scrollBottom()
+    }
+    return
+  }
+
   if (event.key === 'ArrowUp') {
     event.preventDefault()
     if (!history.value.length) return
@@ -452,9 +733,22 @@ function onKeydown(event) {
 onMounted(() => {
   welcome()
 })
+
+onBeforeUnmount(() => {
+  exitVim()
+})
 </script>
 
 <template>
+  <Teleport to="body">
+    <div v-if="inVim && vimHole" class="vim-trap" aria-hidden="true">
+      <div class="vim-shade" :style="{ top: '0', left: '0', right: '0', height: `${vimHole.top}px` }"></div>
+      <div class="vim-shade" :style="{ top: `${vimHole.top}px`, left: '0', width: `${vimHole.left}px`, height: `${vimHole.height}px` }"></div>
+      <div class="vim-shade" :style="{ top: `${vimHole.top}px`, right: '0', width: `${vimHole.right}px`, height: `${vimHole.height}px` }"></div>
+      <div class="vim-shade" :style="{ left: '0', right: '0', bottom: '0', height: `${vimHole.bottom}px` }"></div>
+    </div>
+  </Teleport>
+
   <section id="terminal" class="section terminal-section">
     <div class="container">
       <div v-reveal class="section-head">
@@ -473,18 +767,19 @@ onMounted(() => {
       </div>
 
       <div class="terminal-layout">
-        <div v-reveal class="term-shell">
-          <div class="win term-win" @click="focusInput">
+        <div v-reveal class="term-shell" :class="{ 'is-vim': inVim }">
+          <div ref="termWinEl" class="win term-win" :class="{ 'is-vim': inVim }" @click="focusInput">
+            <p v-if="inVim" class="sr-only">You are stuck in vim. Type :q to leave, or reload the page.</p>
             <div class="win-bar">
               <div class="win-dots" aria-hidden="true">
                 <span style="background: #bf616a"></span>
                 <span style="background: #ebcb8b"></span>
                 <span style="background: #a3be8c"></span>
               </div>
-              <span class="win-title">visitor@trypezz: ~ / zsh</span>
-              <span class="win-status">
+              <span class="win-title">{{ inVim ? `${vimBin} - nowhere.txt` : 'visitor@trypezz: ~ / zsh' }}</span>
+              <span class="win-status" :class="{ 'is-stuck': inVim }">
                 <span class="status-dot"></span>
-                connected
+                {{ inVim ? 'stuck' : 'connected' }}
               </span>
               <button type="button" class="term-clear" @click.stop="clearTerminal">
                 clear
@@ -492,11 +787,15 @@ onMounted(() => {
             </div>
 
             <div ref="bodyEl" class="term-body" role="log" aria-live="polite" data-lenis-prevent>
-              <div v-for="line in lines" :key="line.id" class="term-line"
-                :class="[`kind-${line.kind}`, `tone-${line.tone}`]">
-                <template v-if="line.kind === 'cmd'">
-                  <span class="term-prompt-user">visitor@trypezz</span>
-                  <span class="term-prompt-path">:~$</span>
+              <div v-for="line in lines" :key="line.id" class="term-line" :class="[
+                line.kind === 'vimcmd' ? 'kind-cmd' : `kind-${line.kind}`,
+                `tone-${line.tone}`,
+              ]">
+                <template v-if="line.kind === 'cmd' || line.kind === 'vimcmd'">
+                  <template v-if="line.kind === 'cmd'">
+                    <span class="term-prompt-user">visitor@trypezz</span>
+                    <span class="term-prompt-path">:~$</span>
+                  </template>
                   <span class="term-cmd-text">{{ line.text }}</span>
                 </template>
                 <template v-else-if="line.kind === 'blank'">
@@ -510,21 +809,24 @@ onMounted(() => {
 
             <form class="term-input-row" @submit.prevent="submit">
               <label class="sr-only" for="terminal-input">Terminal command</label>
-              <span class="term-prompt-user">visitor@trypezz</span>
-              <span class="term-prompt-path">:~$</span>
+              <span v-if="!inVim" class="term-prompt-user">visitor@trypezz</span>
+              <span v-if="!inVim" class="term-prompt-path">:~$</span>
               <input id="terminal-input" ref="inputEl" v-model="input" class="term-input" type="text"
-                placeholder="type a command..." autocomplete="off" autocapitalize="off" spellcheck="false"
-                @keydown="onKeydown" />
+                :placeholder="inVim ? '' : 'type a command...'" autocomplete="off" autocapitalize="off"
+                spellcheck="false" @keydown="onKeydown" />
               <span class="term-caret" aria-hidden="true"></span>
             </form>
 
             <div class="term-foot">
               <span class="term-foot-left">
-                <span>zsh 5.9.2</span>
+                <span>{{ inVim ? vimBin : 'zsh 5.9.2' }}</span>
                 <span>utf-8</span>
-                <span class="hide-sm">↑↓ history · tab complete</span>
+                <span class="hide-sm">{{ inVim ? 'no history. no tab.' : '↑↓ history · tab complete' }}</span>
               </span>
-              <span class="term-foot-right"><span class="foot-dot"></span> insert</span>
+              <span class="term-foot-right">
+                <span class="foot-dot" :class="{ 'is-stuck': inVim }"></span>
+                {{ inVim ? 'stuck' : 'insert' }}
+              </span>
             </div>
           </div>
 
@@ -570,6 +872,44 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.vim-trap {
+  position: fixed;
+  inset: 0;
+  z-index: 160;
+  pointer-events: none;
+}
+
+.vim-shade {
+  position: absolute;
+  background: rgba(8, 10, 14, 0.72);
+  pointer-events: auto;
+  cursor: not-allowed;
+}
+
+.term-shell.is-vim {
+  position: relative;
+  z-index: 230;
+  transform: none;
+}
+
+.term-win.is-vim {
+  outline: 1px solid rgba(235, 203, 139, 0.45);
+}
+
+.term-shell.is-vim .term-mobile-quick {
+  pointer-events: none;
+  opacity: 0.4;
+}
+
+.win-status.is-stuck {
+  color: #ebcb8b;
+}
+
+.foot-dot.is-stuck {
+  background: #ebcb8b;
+  box-shadow: 0 0 8px rgba(235, 203, 139, 0.8);
+}
+
 .terminal-section {
   border-top: 1px solid var(--line);
 }

@@ -130,22 +130,11 @@ onBeforeUnmount(() => {
               Open terminal
             </button>
             <div class="hero-socials">
-              <a
-                :href="profile.github"
-                target="_blank"
-                rel="noopener"
-                class="icon-btn"
-                aria-label="Trypezz on GitHub"
-              >
+              <a :href="profile.github" target="_blank" rel="noopener" class="icon-btn" aria-label="Trypezz on GitHub">
                 <AppIcon name="github" :size="17" />
               </a>
-              <a
-                :href="profile.discord"
-                target="_blank"
-                rel="noopener"
-                class="icon-btn"
-                aria-label="Trypezz on Discord"
-              >
+              <a :href="profile.discord" target="_blank" rel="noopener" class="icon-btn"
+                aria-label="Trypezz on Discord">
                 <AppIcon name="discord" :size="18" />
               </a>
             </div>
@@ -203,17 +192,11 @@ onBeforeUnmount(() => {
                 </div>
 
                 <div class="t-body">
-                  <div
-                    v-for="(line, index) in terminalLines"
-                    :key="index"
-                    class="t-line"
-                    :class="{
-                      'is-cmd': line.cmd !== undefined,
-                      'is-accent': line.accent,
-                      'is-caret': line.caret,
-                    }"
-                    :style="{ '--d': `${0.18 + index * 0.1}s` }"
-                  >
+                  <div v-for="(line, index) in terminalLines" :key="index" class="t-line" :class="{
+                    'is-cmd': line.cmd !== undefined,
+                    'is-accent': line.accent,
+                    'is-caret': line.caret,
+                  }" :style="{ '--d': `${0.18 + index * 0.1}s` }">
                     <template v-if="line.cmd !== undefined">
                       <span class="t-user">visitor@trypezz</span>
                       <span class="t-path">:~$</span>
@@ -480,7 +463,7 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, auto));
   justify-content: start;
-  gap: clamp(18px, 2.8vw, 34px);
+  gap: clamp(20px, 2.8vw, 30px);
   margin-top: 38px;
   padding-top: 22px;
   border-top: 1px solid var(--line);
